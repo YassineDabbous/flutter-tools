@@ -4,11 +4,11 @@
 /// **Core is the only home.** Never copy `formatMoney`/`formatMmSs`/… into an
 /// app or module — import from `package:core/core.dart`.
 ///
-/// # Millimes vs major units
-/// Rebelo amounts are stored in **millimes** (÷1000 = major). [formatMoney]
-/// divides by 1000; use [formatMoneyFromMajor] for catalog/product prices
-/// already stored in major units (`Product.price`, `CartItem.price`,
-/// `ProductModifier.priceAdjustment`) to avoid double-dividing.
+/// # Millimes convention
+/// All Rebelo API money amounts (catalog products, modifiers, cart lines,
+/// orders, fares, wallet) are stored in **millimes** (÷1000 = major).
+/// [formatMoney] divides by 1000 to display major units. [formatMillimes]
+/// returns the bare converted decimal string.
 library;
 
 import 'package:localization/localization.dart';
@@ -16,20 +16,8 @@ import 'package:localization/localization.dart';
 String formatMillimes(num? value) => ((value ?? 0) / 1000).toStringAsFixed(3);
 
 /// Formats an amount in **millimes** (÷1000 → major).
-///
-/// Use [formatMoneyFromMajor] for catalog/product prices already in major
-/// units (`Product.price`, `CartItem.price`, `ProductModifier.priceAdjustment`)
-/// to avoid double-dividing. Order amounts/fares are millimes.
 String formatMoney(num? value, {String? currency}) =>
     '${formatMillimes(value)} ${currency ?? 'TND'}';
-
-/// Formats a value already expressed in **major currency units** (no ÷1000).
-///
-/// Catalog/product prices (`Product.price`, `CartItem.price`,
-/// `ProductModifier.priceAdjustment`) are stored in major units, so they must
-/// use this variant instead of [formatMoney] to avoid double-dividing by 1000.
-String formatMoneyFromMajor(num? value, {String? currency}) =>
-    '${(value ?? 0).toStringAsFixed(3)} ${currency ?? 'TND'}';
 
 String formatKilos(int? grams) {
   if (grams == null) return '-';
