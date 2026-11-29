@@ -138,9 +138,10 @@ abstract class LaravelApiService<Model, ID>
     final error = data?['error'];
     final code = data?['code'] as String?;
     if (error is String && error.trim().isNotEmpty) {
+      final publicMessage = AppFailure.publicApiText(error);
       throw statusCode == 404
-          ? NotFoundFailure(error, code)
-          : ServerFailure(error, code);
+          ? NotFoundFailure(error, code, publicMessage)
+          : ServerFailure(error, code, publicMessage);
     }
   }
 

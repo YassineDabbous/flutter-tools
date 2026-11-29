@@ -9,6 +9,7 @@ abstract class Config {
   const Config();
 
   // --- Localization Settings ---
+  bool get showBackendErrorMessages => false;
   String get defaultLocalization => 'en';
   List<String> get localDirectories => const ['assets/lang/i18n'];
   List<CustomLang> get supportedLocales => const <CustomLang>[

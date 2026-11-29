@@ -58,8 +58,16 @@ abstract class MyBaseCubit<
   BaseState _mapErrorToState(dynamic e) {
     if (e is AuthFailure) {
       onAuthError();
-      return bs.error(error: e.message ?? 'auth_error'.i18n());
+      return bs.error(
+        error: AppFailure.prefersPublicMessages
+            ? e.displayMessage ?? 'auth_error'.i18n()
+            : e.message ?? 'auth_error'.i18n(),
+      );
     } else if (e is ValidationFailure) {
+      final message = e.displayMessage;
+      if (e.errors.isEmpty && message != null) {
+        return bs.error(error: message);
+      }
       return bs.validation(e.errors);
     } else if (e is PermissionFailure) {
       return bs.unauthorized(message: _friendlyMessage(e));
@@ -76,7 +84,9 @@ abstract class MyBaseCubit<
   String _friendlyMessage(AppFailure failure) {
     if (failure is NetworkFailure) return 'network_error'.i18n();
 
-    final message = failure.message;
+    final message = AppFailure.prefersPublicMessages
+        ? failure.displayMessage
+        : failure.message;
     if (failure is NotFoundFailure) {
       final isBlank = message == null || message.trim().isEmpty;
       return isBlank || _looksTechnical(message)

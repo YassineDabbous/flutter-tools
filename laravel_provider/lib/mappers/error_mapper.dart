@@ -29,10 +29,15 @@ class LaravelErrorMapper {
       final basicResponse = BasicResponseParser.tryParse(data);
       final msg = basicResponse?.error ?? basicResponse?.message;
       final code = basicResponse?.code;
+      final publicMessage = AppFailure.publicApiText(msg);
 
       if (response.statusCode == 401) {
         Object().logNet.warning('Auth failure: 401');
-        return AuthFailure(msg ?? 'Authentication failed.', code);
+        return AuthFailure(
+          msg ?? 'Authentication failed.',
+          code,
+          publicMessage,
+        );
       }
       if (response.statusCode == 403) {
         // Prefer the `error` field: gates return `{"error": "...", "data":
@@ -41,11 +46,13 @@ class LaravelErrorMapper {
         // `_friendlyMessage` strips anything technical downstream.
         final errorMsg = msg ?? 'Forbidden';
         Object().logNet.warning('Permission denied: $errorMsg (code: $code)');
-        return PermissionFailure(errorMsg, code);
+        return PermissionFailure(errorMsg, code, publicMessage);
       }
       if (response.statusCode == 404) {
-        Object().logNet.warning('Not found: ${response.realUri} ($msg, code: $code)');
-        return NotFoundFailure(msg, code);
+        Object().logNet.warning(
+          'Not found: ${response.realUri} ($msg, code: $code)',
+        );
+        return NotFoundFailure(msg, code, publicMessage);
       }
       if (response.statusCode == 422) {
         Object().logNet.warning(
@@ -55,11 +62,12 @@ class LaravelErrorMapper {
           errors: basicResponse?.validation ?? {},
           message: basicResponse?.message,
           code: code,
+          publicMessage: publicMessage,
         );
       }
       if (response.statusCode == 409) {
         Object().logNet.warning('Conflict: $msg (code: $code)');
-        return ConflictFailure(msg, code);
+        return ConflictFailure(msg, code, publicMessage);
       }
 
       if (response.statusCode! >= 500) {
@@ -69,10 +77,9 @@ class LaravelErrorMapper {
       }
 
       if (response.statusCode! >= 400) {
-        final errorMsg =
-            msg ?? dioError.message ?? 'Server error';
+        final errorMsg = msg ?? dioError.message ?? 'Server error';
         Object().logNet.error('Client error ($errorMsg, code: $code)');
-        return ServerFailure(errorMsg, code);
+        return ServerFailure(errorMsg, code, publicMessage);
       }
     }
 

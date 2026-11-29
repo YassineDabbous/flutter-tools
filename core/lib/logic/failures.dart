@@ -1,3 +1,4 @@
+import 'package:core/core.dart';
 import 'package:equatable/equatable.dart';
 
 /// Base class for all application failures.
@@ -5,41 +6,103 @@ import 'package:equatable/equatable.dart';
 abstract class AppFailure extends Equatable {
   final String? message;
   final String? code;
-  const AppFailure([this.message, this.code]);
+
+  /// Public text carried by an API error envelope.
+  final String? publicMessage;
+  const AppFailure([this.message, this.code, this.publicMessage]);
+
+  String? get displayMessage => prefersPublicMessages ? publicMessage : null;
+
+  static bool get prefersPublicMessages {
+    try {
+      return Core.get<Config>().showBackendErrorMessages;
+    } on StateError {
+      return false;
+    } on ArgumentError {
+      return false;
+    }
+  }
+
+  /// Compatibility for public 4xx and formatted error envelopes whose API
+  /// predates a dedicated public-message field.
+  static String? publicApiText(String? value) {
+    final text = value?.trim();
+    if (text == null ||
+        text.isEmpty ||
+        text.length > 500 ||
+        _technicalText.hasMatch(text) ||
+        _messageKey.hasMatch(text)) {
+      return null;
+    }
+    return value;
+  }
+
+  static final _technicalText = RegExp(
+    r'\\|[\r\n]|<[^>]+>|SQLSTATE|exception|no query results for model|stack trace|vendor/|/var/www/|undefined (variable|method)|syntax error',
+    caseSensitive: false,
+  );
+  static final _messageKey = RegExp(r'^[a-z][a-z0-9_.-]*$');
 
   @override
-  List<Object?> get props => [message, code];
+  List<Object?> get props => [message, code, publicMessage];
 }
 
 class NetworkFailure extends AppFailure {
-  const NetworkFailure([super.message = 'Network connection problem.', super.code]);
+  const NetworkFailure([
+    super.message = 'Network connection problem.',
+    super.code,
+  ]);
 }
 
 class AuthFailure extends AppFailure {
-  const AuthFailure([super.message = 'Authentication failed.', super.code]);
+  const AuthFailure([
+    super.message = 'Authentication failed.',
+    super.code,
+    super.publicMessage,
+  ]);
 }
 
 class ValidationFailure extends AppFailure {
   final Map<String, dynamic> errors;
-  const ValidationFailure({this.errors = const {}, String? message, String? code})
-    : super(message ?? 'Validation failed.', code);
+  const ValidationFailure({
+    this.errors = const {},
+    String? message,
+    String? code,
+    String? publicMessage,
+  }) : super(message ?? 'Validation failed.', code, publicMessage);
 
   @override
   List<Object?> get props => [super.props, errors];
 }
 
 class ServerFailure extends AppFailure {
-  const ServerFailure([super.message = 'Internal server error.', super.code]);
+  const ServerFailure([
+    super.message = 'Internal server error.',
+    super.code,
+    super.publicMessage,
+  ]);
 }
 
 class ConflictFailure extends AppFailure {
-  const ConflictFailure([super.message = 'Conflict error.', super.code]);
+  const ConflictFailure([
+    super.message = 'Conflict error.',
+    super.code,
+    super.publicMessage,
+  ]);
 }
 
 class NotFoundFailure extends AppFailure {
-  const NotFoundFailure([super.message = 'Resource not found.', super.code]);
+  const NotFoundFailure([
+    super.message = 'Resource not found.',
+    super.code,
+    super.publicMessage,
+  ]);
 }
 
 class PermissionFailure extends AppFailure {
-  const PermissionFailure([super.message = 'Permission denied.', super.code]);
+  const PermissionFailure([
+    super.message = 'Permission denied.',
+    super.code,
+    super.publicMessage,
+  ]);
 }
