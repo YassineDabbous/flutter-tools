@@ -18,10 +18,13 @@ class BasicResponse<T> extends ApiResponse<T> {
   ) {
     final map = json as Map<String, dynamic>;
     return BasicResponse<T>(
-      code: map['code'] as String?,
+      code: map['code']?.toString(),
       message: map['message'] as String?,
       error: map['error'] as String?,
-      validation: map['validation'] as Map<String, dynamic>?,
+      validation: switch (map['validation']) {
+        final Map<String, dynamic> validation => validation,
+        _ => null,
+      },
       data: map['data'] != null ? fromJsonT(map['data']) : null,
     );
   }

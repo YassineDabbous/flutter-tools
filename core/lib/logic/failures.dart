@@ -11,7 +11,8 @@ abstract class AppFailure extends Equatable {
   final String? publicMessage;
   const AppFailure([this.message, this.code, this.publicMessage]);
 
-  String? get displayMessage => prefersPublicMessages ? publicMessage : null;
+  String? get displayMessage =>
+      publicMessage != null && prefersPublicMessages ? publicMessage : null;
 
   static bool get prefersPublicMessages {
     try {
@@ -19,6 +20,8 @@ abstract class AppFailure extends Equatable {
     } on StateError {
       return false;
     } on ArgumentError {
+      return false;
+    } on Exception {
       return false;
     }
   }

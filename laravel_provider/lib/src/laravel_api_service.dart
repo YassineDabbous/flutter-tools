@@ -136,9 +136,11 @@ abstract class LaravelApiService<Model, ID>
   /// success (which would silently produce empty/null payloads).
   void _throwOnErrorEnvelope(Map<String, dynamic>? data, int? statusCode) {
     final error = data?['error'];
-    final code = data?['code'] as String?;
+    final code = data?['code']?.toString();
     if (error is String && error.trim().isNotEmpty) {
-      final publicMessage = AppFailure.publicApiText(error);
+      final publicMessage = statusCode != null && statusCode >= 500
+          ? null
+          : AppFailure.publicApiText(error);
       throw statusCode == 404
           ? NotFoundFailure(error, code, publicMessage)
           : ServerFailure(error, code, publicMessage);
