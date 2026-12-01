@@ -2,79 +2,112 @@ import 'package:core/core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// A top-level wrapper widget designed to monitor global [AuthenticationCubit]
-/// state changes and enforce application-wide navigation rules (e.g.,
-/// immediate redirection upon login or logout).
-class AppWrapper extends StatelessWidget {
+/// Applies app lifecycle and routing hooks for the shared session state.
+class AppWrapper extends StatefulWidget {
   final Widget child;
   const AppWrapper({super.key, required this.child});
 
-  /// Handles global authentication state changes and triggers mandatory navigation.
-  void listener(BuildContext context, AuthenticationState state) async {
-    logAuth.info('APPWRAPPER state ${state.runtimeType}');
-    final navPath = Core.nav.path;
-    final R routes = Core.get<R>();
+  @override
+  State<AppWrapper> createState() => _AppWrapperState();
+}
 
+class _AppWrapperState extends State<AppWrapper> {
+  AuthResponse? _activatedSession;
+
+  @override
+  void initState() {
+    super.initState();
+    final restored = auth().currentUser;
+    if (restored == null) return;
+    // Apply the restored session after the widget tree's first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(restored, auth().currentUser)) {
+        _activateSession(restored);
+      }
+    });
+  }
+
+  void _whenNavigatorReady(VoidCallback action) {
+    if (!mounted) return;
+    if (Core.ctx != null) {
+      action();
+      return;
+    }
+    // GoRouter may still be resolving the initial route after the first frame.
+    // Check again when Flutter renders its next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _whenNavigatorReady(action);
+    });
+  }
+
+  void _activateSession(AuthResponse session) {
+    if (identical(_activatedSession, session)) return;
+    _activatedSession = session;
+    Core.get<I>().activate(user: session);
+    _whenNavigatorReady(() => _redirectAfterLogin(session));
+  }
+
+  Future<void> _redirectAfterLogin(AuthResponse session) async {
+    if (!identical(session, auth().currentUser)) return;
+    final routes = Core.get<R>();
+    final location = Core.nav.path;
+    final path = Uri.tryParse(location)?.path ?? location;
+    if (!routes.isGuestPath(path) && path != routes.accounts()) return;
+    // The app can perform checks before choosing a destination. If the session
+    // or screen changes while we wait, leave the current navigation alone.
+    final destination = await routes.redirectAfterLogin;
+    if (mounted &&
+        identical(session, auth().currentUser) &&
+        Core.ctx != null &&
+        Core.nav.path == location &&
+        destination != location) {
+      // Navigation history follows the app's navigator implementation.
+      Core.nav.navigate(destination);
+    }
+  }
+
+  void _listener(BuildContext context, AuthenticationState state) {
     if (state is AuthenticationAuthenticated) {
-      // If authenticated and currently on a route meant for guests (login, register, etc.).
-      if (routes.guest.contains(navPath) || navPath == routes.accounts()) {
-        final destination = await routes.redirectAfterLogin;
-        logAuth.info('Redirecting to: $destination');
-        Core.get<I>().activate(
-          user: state.auth,
-        ); // Activate app services ('I' is the Initializer abstract class)
-        Core.nav.popUntil(
-          (r) => r.isFirst,
-        ); // Clear the navigation history stack
-        Core.nav.navigate(
-          destination,
-        ); // Redirect to the authenticated home path
+      if (identical(state.auth, auth().currentUser)) {
+        _activateSession(state.auth);
       }
-    } else if (state is AuthenticationLogout) {
-      // Soft logout from current profile (profile token cleared, root account token remains).
-      Core.get<I>()
-          .deactivate(); // Deactivate app services ('I' is the Initializer abstract class)
-      if (!routes.guest.contains(navPath)) {
-        // Redirect to the soft logout page if the user was on a protected page.
-        logAuth.info(
-          'Redirecting to soft logout: ${routes.redirectAfterLogout}',
-        );
-        Core.nav.pushReplacement(await routes.redirectAfterLogout);
-      }
-    } else if (state is AuthenticationLogoutHard) {
-      // Hard logout from all saved profiles (all tokens cleared).
-      Core.get<I>()
-          .deactivate(); // Deactivate app services ('I' is the Initializer abstract class)
-      if (!routes.guest.contains(navPath)) {
-        // Redirect to the hard logout page if the user was on a protected page.
-        logAuth.info(
-          'Redirecting to hard logout: ${routes.redirectAfterHardLogout}',
-        );
-        Core.nav.pushReplacement(await routes.redirectAfterHardLogout);
-      }
-    } else {
-      throw UnimplementedError(
-        'AuthenticationState type not detected in AppWrapper listener.',
-      );
+      return;
+    }
+    if (state is! AuthenticationLogout && state is! AuthenticationLogoutHard) {
+      return;
+    }
+
+    // Stop session-bound services even when a guest screen is already open.
+    _activatedSession = null;
+    Core.get<I>().deactivate();
+    final cubit = context.read<AuthenticationCubit>();
+    _whenNavigatorReady(() => _redirectAfterLogout(cubit, state));
+  }
+
+  Future<void> _redirectAfterLogout(
+    AuthenticationCubit cubit,
+    AuthenticationState state,
+  ) async {
+    if (!identical(cubit.state, state)) return;
+    final routes = Core.get<R>();
+    final location = Core.nav.path;
+    if (routes.isGuestPath(Uri.tryParse(location)?.path ?? location)) return;
+    final destination = await (state is AuthenticationLogoutHard
+        ? routes.redirectAfterHardLogout
+        : routes.redirectAfterLogout);
+    // A new sign-in may complete while the logout destination is resolving.
+    if (mounted &&
+        identical(cubit.state, state) &&
+        auth().guest() &&
+        Core.ctx != null) {
+      Core.nav.navigate(destination);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (Core.get<AuthLocalManager>().check()) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final navPath = Core.nav.path;
-        final routes = Core.get<R>();
-        if (routes.guest.contains(navPath)) {
-          Core.nav.pushReplacement(await routes.redirectAfterLogin);
-        }
-      });
-    }
-
-    // Listens for authentication changes without rebuilding the widget tree below it.
-    return BlocListener<AuthenticationCubit, AuthenticationState>(
-      listener: listener,
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) =>
+      BlocListener<AuthenticationCubit, AuthenticationState>(
+        listener: _listener,
+        child: widget.child,
+      );
 }

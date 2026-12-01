@@ -13,28 +13,71 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
 
   // --- State Modification Methods ---
 
+  Future<void> _pendingTransition = Future.value();
+
+  Future<void> _transition(Future<void> Function() action) {
+    final result = _pendingTransition.then((_) => action());
+    _pendingTransition = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   /// Handles a successful login event.
-  void login(AuthResponse auth) async {
+  Future<void> login(AuthResponse auth) => _transition(() async {
     await repository.setAuth(auth);
-    emit(AuthenticationAuthenticated(auth: auth));
-  }
+    if (!isClosed) emit(AuthenticationAuthenticated(auth: auth));
+  });
 
-  /// Handles switching to a different profile/account within the same root session.
-  void switchTo(AuthResponse auth) async {
+  Future<void> switchTo(AuthResponse auth) => _transition(() async {
     await repository.setSwitchAccount(auth);
-    emit(AuthenticationAuthenticated(auth: auth));
-  }
+    if (!isClosed) emit(AuthenticationAuthenticated(auth: auth));
+  });
 
-  /// Performs a soft logout.
-  void logout() async {
-    await repository.clearAuth();
-    emit(AuthenticationLogout());
-  }
+  Future<void> logout() =>
+      _pendingHardLogout ??
+      (_pendingSoftLogout ??= _signOut(
+        hard: false,
+      ).whenComplete(() => _pendingSoftLogout = null));
 
-  /// Performs a hard logout (complete session termination).
-  void logoutHard() async {
-    await repository.clearAuthHard();
-    emit(AuthenticationLogoutHard());
+  Future<void> logoutHard() => _pendingHardLogout ??= _signOut(
+    hard: true,
+  ).whenComplete(() => _pendingHardLogout = null);
+
+  Future<void>? _pendingSoftLogout;
+  Future<void>? _pendingHardLogout;
+
+  Future<void> _signOut({required bool hard}) => _transition(() async {
+    final session = repository.currentUser;
+    try {
+      if (session != null) await repository.revokeSession();
+    } catch (_) {
+      logAuth.warning('Session revocation could not be completed');
+    }
+    if (identical(session, repository.currentUser)) {
+      await _clearSession(hard: hard);
+    }
+  });
+
+  /// Clears a rejected session without trying to revoke its invalid token.
+  Future<void> expireSession(AuthResponse session, String token) =>
+      _transition(() async {
+        if (identical(session, repository.currentUser) &&
+            session.token == token) {
+          await _clearSession(hard: true);
+        }
+      });
+
+  Future<void> _clearSession({required bool hard}) async {
+    try {
+      if (hard) {
+        await repository.clearAuthHard();
+      } else {
+        await repository.clearAuth();
+      }
+    } finally {
+      if (!isClosed) {
+        emit(hard ? AuthenticationLogoutHard() : AuthenticationLogout());
+      }
+    }
   }
 
   /// Emits the [AuthenticationLogout] state without modifying local storage.
@@ -50,9 +93,7 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
   }
 
   /// Performs a hard logout on the repository without emitting a new state.
-  Future localLogout() async {
-    await repository.clearAuthHard();
-  }
+  Future<void> localLogout() => _transition(repository.clearAuthHard);
 }
 
 // --- Authentication States ---
