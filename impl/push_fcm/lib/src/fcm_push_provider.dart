@@ -48,6 +48,14 @@ class FcmPushProvider {
       FirebaseMessaging.onMessage.listen(
         (message) => service.handleFcmPayload(message.data),
       );
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        (message) => service.handleNotificationTap(message.data),
+      );
+      messaging.onTokenRefresh.listen(service.registerFcmToken);
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null) {
+        service.handleNotificationTap(initialMessage.data);
+      }
     } catch (e) {
       Object().logNet.warning('FcmPushProvider: FCM setup failed: $e');
     }
