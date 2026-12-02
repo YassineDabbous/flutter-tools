@@ -24,7 +24,7 @@ abstract class AuthLocalManager {
 
   SecureAuthStorage get _secure => Core.get<SecureAuthStorage>();
 
-  // Keep session writes and migration ordered.
+  // Keep session reads and writes ordered.
   Future<T> _serialize<T>(Future<T> Function() action) {
     final result = _pendingWrite.then((_) => action());
     _pendingWrite = result.then<void>((_) {}, onError: (Object _) {});
@@ -98,19 +98,12 @@ abstract class AuthLocalManager {
       final stored = _prefs.get<String>(_kKeyCurrentUser);
       if (stored == null) return null;
       final metadata = jsonDecode(stored) as Map<String, dynamic>;
-      var token = await _secure.readToken(_kKeyCurrentUser);
-      final legacyToken = metadata['token'];
-      if (token == null || token.trim().isEmpty) {
-        if (legacyToken is! String || legacyToken.trim().isEmpty) return null;
-        await _secure.saveToken(_kKeyCurrentUser, legacyToken);
-        token = await _secure.readToken(_kKeyCurrentUser);
-        if (token != legacyToken) return null;
-      }
+      final token = await _secure.readToken(_kKeyCurrentUser);
+      if (token == null || token.trim().isEmpty) return null;
       final restored = AuthResponse.fromJson({...metadata, 'token': token});
       if (restored.user.id == null || restored.user.id.toString().isEmpty) {
         return null;
       }
-      if (metadata.containsKey('token')) await _saveMetadata(restored);
       return currentUser = restored;
     } catch (_) {
       logAuth.warning('Stored session could not be restored');
