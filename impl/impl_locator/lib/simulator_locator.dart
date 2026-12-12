@@ -34,15 +34,25 @@ class SimulatorLocator extends LocatorImpl {
   WebSocket? _socket;
   StreamSubscription<dynamic>? _subscription;
   Timer? _retry;
+  final _fixAge = Stopwatch();
+  Position? _latestFix;
+  StateError? _inactivePlayback;
 
   @override
-  Future<Position> getCurrentPosition() => _positions.stream
-      .timeout(
-        _fixTimeout,
-        onTimeout: (sink) =>
-            sink.addError(TimeoutException('No fix received from $_endpoint')),
-      )
-      .first;
+  Future<Position> getCurrentPosition() async {
+    final inactive = _inactivePlayback;
+    if (inactive != null) throw inactive;
+    final fix = _latestFix;
+    if (fix != null && _fixAge.elapsed < _idleTimeout) return fix;
+    return _positions.stream
+        .timeout(
+          _fixTimeout,
+          onTimeout: (sink) => sink.addError(
+            TimeoutException('No fix received from $_endpoint'),
+          ),
+        )
+        .first;
+  }
 
   @override
   Stream<Position> positionStream() => _positions.stream.timeout(
@@ -99,6 +109,9 @@ class SimulatorLocator extends LocatorImpl {
     _socket = null;
     _client?.close(force: true);
     _client = null;
+    _latestFix = null;
+    _fixAge.stop();
+    _inactivePlayback = null;
   }
 
   void _readMessage(dynamic frame) {
@@ -110,11 +123,29 @@ class SimulatorLocator extends LocatorImpl {
       if (message is! Map<String, dynamic>) {
         throw const FormatException('Expected a GPS simulator JSON object');
       }
-      if (message['type'] != 'location') return;
+      final type = message['type'];
+      if (type != 'location' && type != 'state') return;
       if (message['version'] != 1) {
         throw const FormatException(
           'Unsupported GPS simulator message version',
         );
+      }
+
+      if (type == 'state') {
+        final state = message['state'];
+        switch (state) {
+          case 'idle' || 'paused' || 'finished':
+            _latestFix = null;
+            _fixAge.stop();
+            final error = StateError('GPS simulator playback is $state');
+            _inactivePlayback = error;
+            _positions.addError(error);
+          case 'running':
+            _inactivePlayback = null;
+            _latestFix = null;
+            _fixAge.stop();
+        }
+        return;
       }
 
       final latitude = _readNumber(message['latitude']);
@@ -126,15 +157,18 @@ class SimulatorLocator extends LocatorImpl {
         throw const FormatException('Invalid GPS simulator coordinates');
       }
 
-      _positions.add(
-        Position(
-          latitude: latitude,
-          longitude: longitude,
-          speed: _readNumber(message['speed']),
-          heading: _readNumber(message['heading']),
-          accuracy: _readNumber(message['accuracy']),
-        ),
+      final position = Position(
+        latitude: latitude,
+        longitude: longitude,
+        speed: _readNumber(message['speed']),
+        heading: _readNumber(message['heading']),
+        accuracy: _readNumber(message['accuracy']),
       );
+      _latestFix = position;
+      _fixAge
+        ..reset()
+        ..start();
+      _positions.add(position);
     } on FormatException catch (error, stack) {
       _positions.addError(error, stack);
     }
