@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A beautiful Empty State widget.
 class EmptyState extends StatelessWidget {

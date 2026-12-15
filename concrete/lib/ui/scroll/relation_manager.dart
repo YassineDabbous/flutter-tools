@@ -1,5 +1,5 @@
 import 'package:core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:skeleton/skeleton.dart';
 
 /// A dual list box widget that allows users to select items from a list of available

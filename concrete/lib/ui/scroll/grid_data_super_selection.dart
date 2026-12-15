@@ -1,6 +1,6 @@
 import 'package:core/core.dart';
 import 'package:skeleton/skeleton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _perPageList = [10, 20, 50, 100, 200, 500];
 

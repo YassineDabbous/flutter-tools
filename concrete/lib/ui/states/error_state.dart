@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A standard Error State widget with retry capability.
 class ErrorState extends StatelessWidget {

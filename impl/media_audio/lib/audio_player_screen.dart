@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_audio/media_audio.dart';
 
 class AudioPlayerScreen extends StatelessWidget {

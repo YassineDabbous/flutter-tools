@@ -1,5 +1,5 @@
 import 'package:core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:bloc/bloc.dart';
 
 /// ControlledState is widget state with a State manager `store` (usualy a Bloc instance)

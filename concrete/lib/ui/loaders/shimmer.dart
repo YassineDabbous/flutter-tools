@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A reusable Shimmer effect for skeleton loading.
 class ShimmerHelper extends StatelessWidget {

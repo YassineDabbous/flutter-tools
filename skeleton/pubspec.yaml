@@ -5,7 +5,7 @@ homepage:
 publish_to: none
 
 environment:
-  sdk: ^3.12.0
+  sdk: ^3.14.0
 
 resolution: workspace
 
@@ -19,6 +19,8 @@ dependencies:
   bloc: ^9.0.0
   json_annotation: ^4.12.0
 
+  material_ui: any
+  meta: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

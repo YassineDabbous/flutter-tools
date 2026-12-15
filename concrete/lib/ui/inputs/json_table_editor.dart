@@ -1,5 +1,5 @@
 import 'package:core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Define the signature for the callback function
 typedef OnJsonChanged = void Function(Map<String, dynamic> newJson);

@@ -1,5 +1,5 @@
 import 'package:concrete/concrete.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:markdown_editor_plus/markdown_editor_plus.dart';
 import 'package:markdown_editor_plus/src/toolbar.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';

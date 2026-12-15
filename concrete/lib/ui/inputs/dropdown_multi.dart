@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// https://pub.dev/packages/multiselect
 class DropDownMultiMapSelect<K, V> extends StatefulWidget {
