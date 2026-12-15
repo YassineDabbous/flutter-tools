@@ -15,7 +15,7 @@ dependencies:
 
   core: ^0.0.1
 
-  flutter_stripe: ^11.0.0
+  flutter_stripe: ^16.0.0
 
 
 dev_dependencies:

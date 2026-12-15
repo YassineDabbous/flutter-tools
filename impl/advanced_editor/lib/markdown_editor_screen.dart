@@ -94,10 +94,10 @@ class _MarkdownEditorScreenState extends State<MarkdownEditorScreen> {
                 controller: _textEditorController,
                 emojiConvert: false,
                 minLines: 20,
-                decoration: InputDecoration(
-                  hintText: 'type here'.i18n(),
-                  isDense: true,
-                ),
+                // decoration: InputDecoration(
+                //   hintText: 'type here'.i18n(),
+                //   isDense: true,
+                // ),
               ),
             if (preview) MarkdownBody(data: _textEditorController.text),
 

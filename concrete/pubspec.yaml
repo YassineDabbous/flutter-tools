@@ -25,8 +25,8 @@ dependencies:
   scrollable_positioned_list: ^0.3.8
 
   shimmer: ^4.0.0
-  flutter_staggered_grid_view: ^0.7.0
-  cached_network_image: ^3.4.1
+  flutter_staggered_grid_view: ^0.8.0
+  cached_network_image: ^4.1.1
   flutter_svg: ^2.0.10+1
 
   internet_connection_checker: ^3.0.1
