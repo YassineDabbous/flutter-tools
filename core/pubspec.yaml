@@ -25,7 +25,7 @@ dependencies:
   loggy: ^2.0.3
   bloc: ^9.2.1
   intl: ^0.20.2
-  flutter_secure_storage: ^10.3.1
+  flutter_secure_storage: ^11.2.0
 
   material_ui: any
   meta: any

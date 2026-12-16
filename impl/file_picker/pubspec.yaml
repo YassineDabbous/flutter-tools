@@ -16,7 +16,7 @@ dependencies:
   core: ^0.0.1
   concrete: ^0.0.1
     
-  file_picker: ^10.3.10
+  file_picker: ^13.6.3
 
   material_ui: any
 dev_dependencies:
