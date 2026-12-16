@@ -73,15 +73,14 @@ Future pickOneFileData({
   FileType type = FileType.any,
   List<String>? allowedExtensions,
 }) async {
-  FilePickerResult? result = await FilePicker.platform.pickFiles(
+  PlatformFile? result = await FilePicker.pickFile(
     type: type,
-    allowMultiple: false,
-    withData: true,
     allowedExtensions: allowedExtensions,
+    // allowMultiple: false,
+    // withData: true,
   );
   if (result != null) {
-    Uint8List? file = result.files.single.bytes;
-    onPick(file);
+    onPick(await result.readAsBytes());
   } else {
     onPick(null);
   }
@@ -92,27 +91,23 @@ Future pickOneFilePath({
   FileType type = FileType.any,
   List<String>? allowedExtensions,
 }) async {
-  FilePickerResult? result = await FilePicker.platform.pickFiles(
+  PlatformFile? result = await FilePicker.pickFile(
     type: type,
-    allowMultiple: false,
-    withData: true,
     allowedExtensions: allowedExtensions,
+    // allowMultiple: false,
+    // withData: true,
   );
   if (result != null) {
-    onPick(result.files.single.path);
+    onPick(result.path);
   } else {
     onPick(null);
   }
 }
 
 Future pickMulti(Function(List<Uint8List?>?) onPick) async {
-  FilePickerResult? result = await FilePicker.platform.pickFiles(
-    allowMultiple: true,
-  );
-  if (result != null) {
-    //List<File> files = result.paths.map((path) => File(path!)).toList();
-    List<Uint8List?> files = result.files.map((file) => file.bytes).toList();
-    onPick(files);
+  List<PlatformFile> result = await FilePicker.pickFiles();
+  if (result.isNotEmpty) {
+    onPick( await Future.wait( result.map((file) => file.readAsBytes())));
   } else {
     onPick(null);
   }
