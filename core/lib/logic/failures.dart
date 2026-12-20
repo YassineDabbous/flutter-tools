@@ -9,7 +9,8 @@ abstract class AppFailure extends Equatable {
 
   /// Public text carried by an API error envelope.
   final String? publicMessage;
-  const AppFailure([this.message, this.code, this.publicMessage]);
+  final Map<String, dynamic>? details;
+  const AppFailure([this.message, this.code, this.publicMessage, this.details]);
 
   String? get displayMessage =>
       publicMessage != null && prefersPublicMessages ? publicMessage : null;
@@ -47,7 +48,7 @@ abstract class AppFailure extends Equatable {
   static final _messageKey = RegExp(r'^[a-z][a-z0-9_.-]*$');
 
   @override
-  List<Object?> get props => [message, code, publicMessage];
+  List<Object?> get props => [message, code, publicMessage, details];
 }
 
 class NetworkFailure extends AppFailure {
@@ -91,6 +92,7 @@ class ConflictFailure extends AppFailure {
     super.message = 'Conflict error.',
     super.code,
     super.publicMessage,
+    super.details,
   ]);
 }
 

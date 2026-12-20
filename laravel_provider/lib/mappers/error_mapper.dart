@@ -57,7 +57,12 @@ class LaravelErrorMapper {
         );
       }
       if (response.statusCode == 409) {
-        return ConflictFailure(msg, code, publicMessage);
+        return ConflictFailure(
+          msg,
+          code,
+          publicMessage,
+          mapFromJson(data is Map<String, dynamic> ? data['data'] : null),
+        );
       }
 
       if (response.statusCode! >= 500) {
