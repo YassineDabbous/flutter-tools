@@ -43,6 +43,36 @@ int? intFromJson(dynamic value) {
 /// [intFromJson] with `0` fallback (required field).
 int intFromJsonValue(dynamic value) => intFromJson(value) ?? 0;
 
+/// Parses an integer atomic amount without truncating fractional values.
+///
+/// Backend order prices are integer minor units (millimes or points). A
+/// malformed, non-finite, or fractional value is unknown and remains `null`;
+/// it must never become a plausible but incorrect amount through truncation.
+int? atomicAmountFromJson(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) {
+    if (!value.isFinite || value != value.roundToDouble()) return null;
+    return value.toInt();
+  }
+  if (value is! String) return null;
+  final integer = int.tryParse(value);
+  if (integer != null) return integer;
+  final decimal = double.tryParse(value);
+  if (decimal == null ||
+      !decimal.isFinite ||
+      decimal != decimal.roundToDouble()) {
+    return null;
+  }
+  return decimal.toInt();
+}
+
+/// Returns an ISO-8601 timestamp only when the wire value parses as a date.
+String? iso8601FromJson(dynamic value) {
+  if (value is! String || value.isEmpty) return null;
+  return DateTime.tryParse(value) == null ? null : value;
+}
+
 /// Parses a boolean tolerantly: `true`, `1`, `'1'`, `'true'`, `'TRUE'` → true.
 bool boolFromJson(dynamic value) =>
     value == true ||
@@ -50,6 +80,19 @@ bool boolFromJson(dynamic value) =>
     value == '1' ||
     value == 'true' ||
     value == 'TRUE';
+
+/// Parses an optional boolean while preserving missing and malformed values.
+bool? nullableBoolFromJson(dynamic value) {
+  if (value == null) return null;
+  if (value is bool) return value;
+  if (value == 1 || value == '1' || value == 'true' || value == 'TRUE') {
+    return true;
+  }
+  if (value == 0 || value == '0' || value == 'false' || value == 'FALSE') {
+    return false;
+  }
+  return null;
+}
 
 /// [boolFromJson] (baase is always non-null: a missing flag means "off").
 bool boolFromJsonValue(dynamic value) => boolFromJson(value);

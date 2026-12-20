@@ -19,6 +19,18 @@ String formatMillimes(num? value) => ((value ?? 0) / 1000).toStringAsFixed(3);
 String formatMoney(num? value, {String? currency}) =>
     '${formatMillimes(value)} ${currency ?? 'TND'}';
 
+/// Formats an order amount only when both the integer amount and currency are
+/// known. TND amounts are millimes; PTS amounts are whole points.
+String formatOrderMoney(num? value, {required String? currency}) {
+  if (value == null || currency == null || currency.trim().isEmpty) {
+    return 'price_unavailable'.i18n();
+  }
+  final code = currency.toUpperCase();
+  if (code == 'TND') return '${(value / 1000).toStringAsFixed(3)} TND';
+  if (code == 'PTS') return '${value.toStringAsFixed(0)} PTS';
+  return 'price_unavailable'.i18n();
+}
+
 String formatKilos(int? grams) {
   if (grams == null) return '-';
   return grams >= 1000 ? '${(grams / 1000).toStringAsFixed(2)} kg' : '$grams g';
