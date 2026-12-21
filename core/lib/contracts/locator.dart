@@ -2,16 +2,35 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+enum LocationAccessFailureKind {
+  servicesDisabled,
+  permissionDenied,
+  permissionPermanentlyDenied,
+  timeout,
+  unavailable,
+}
+
+class LocationAccessFailure implements Exception {
+  const LocationAccessFailure(this.kind);
+
+  final LocationAccessFailureKind kind;
+}
+
 class Position {
   const Position({
     required this.longitude,
     required this.latitude,
+    this.timestamp,
     this.heading,
     this.speed,
     this.accuracy,
   });
   final double latitude;
   final double longitude;
+
+  /// Time of the original physical fix. Cached or simulated positions must
+  /// keep the source timestamp instead of receiving a new timestamp on read.
+  final DateTime? timestamp;
 
   /// Course over ground in degrees (0-359.999) — meaningful only while
   /// moving (`speed > ~1 m/s`); null/stale when stationary.

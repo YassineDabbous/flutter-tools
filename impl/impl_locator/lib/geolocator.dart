@@ -30,7 +30,9 @@ class LocatorImpl implements Locator {
       // Location services are not enabled don't continue
       // accessing the position and request users of the
       // App to enable the location services.
-      return Future.error('Location services are disabled.');
+      throw const LocationAccessFailure(
+        LocationAccessFailureKind.servicesDisabled,
+      );
     }
 
     permission = await Geo.Geolocator.checkPermission();
@@ -42,24 +44,34 @@ class LocatorImpl implements Locator {
         // Android's shouldShowRequestPermissionRationale
         // returned true. According to Android guidelines
         // your App should show an explanatory UI now.
-        return Future.error('Location permissions are denied');
+        throw const LocationAccessFailure(
+          LocationAccessFailureKind.permissionDenied,
+        );
       }
     }
 
     if (permission == Geo.LocationPermission.deniedForever) {
       // Permissions are denied forever, handle appropriately.
 
-      return Future.error(
-        'Location permissions are permanently denied, we cannot request permissions.',
+      throw const LocationAccessFailure(
+        LocationAccessFailureKind.permissionPermanentlyDenied,
       );
     }
 
     // When we reach here, permissions are granted and we can
     // continue accessing the position of the device.
-    final p = await Geo.Geolocator.getCurrentPosition();
+    final Geo.Position p;
+    try {
+      p = await Geo.Geolocator.getCurrentPosition();
+    } on TimeoutException {
+      throw const LocationAccessFailure(LocationAccessFailureKind.timeout);
+    } catch (_) {
+      throw const LocationAccessFailure(LocationAccessFailureKind.unavailable);
+    }
     return Position(
       latitude: p.latitude,
       longitude: p.longitude,
+      timestamp: p.timestamp.toUtc(),
       heading: p.heading,
       speed: p.speed,
       accuracy: p.accuracy,
@@ -81,6 +93,7 @@ class LocatorImpl implements Locator {
       (p) => Position(
         latitude: p.latitude,
         longitude: p.longitude,
+        timestamp: p.timestamp.toUtc(),
         heading: p.heading,
         speed: p.speed,
         accuracy: p.accuracy,

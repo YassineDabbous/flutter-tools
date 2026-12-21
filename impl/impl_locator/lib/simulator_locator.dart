@@ -160,6 +160,8 @@ class SimulatorLocator extends LocatorImpl {
       final position = Position(
         latitude: latitude,
         longitude: longitude,
+        timestamp: DateTime.tryParse(message['timestamp']?.toString() ?? '')
+            ?.toUtc(),
         speed: _readNumber(message['speed']),
         heading: _readNumber(message['heading']),
         accuracy: _readNumber(message['accuracy']),
