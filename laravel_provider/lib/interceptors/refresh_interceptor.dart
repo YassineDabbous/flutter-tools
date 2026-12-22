@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:core/core.dart';
 
+import 'request_scope.dart';
+
 class TokenRefreshInterceptor extends QueuedInterceptor {
   final AuthLocalManager _authManager;
   final Dio _dio;
@@ -14,16 +16,31 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
       return handler.next(err);
     }
 
+    if (err.requestOptions.extra[kNoAuthReplayExtra] == true ||
+        !requestScopeIsCurrent(err.requestOptions)) {
+      return handler.next(err);
+    }
+
     // Don't refresh if the request itself is a refresh request or if we're already refreshing
     if (err.requestOptions.path.contains('auth/refresh') || _isRefreshing) {
       return handler.next(err);
     }
 
+    final originalUser = _authManager.currentUser;
+    bool stillCurrent() =>
+        identical(originalUser, _authManager.currentUser) &&
+        requestScopeIsCurrent(err.requestOptions);
     _isRefreshing = true;
     try {
       final newToken = await _refreshToken(err.requestOptions.baseUrl);
+      if (!stillCurrent()) {
+        return handler.next(err);
+      }
       if (newToken != null) {
-        await _authManager.updateToken(newToken);
+        await _authManager.updateToken(newToken, isCurrent: stillCurrent);
+        if (!stillCurrent()) {
+          return handler.next(err);
+        }
 
         final options = err.requestOptions;
         options.headers['Authorization'] = 'Bearer $newToken';
@@ -39,6 +56,9 @@ class TokenRefreshInterceptor extends QueuedInterceptor {
         Core.get<AuthenticationCubit>().logoutHard();
       }
     } catch (refreshError) {
+      if (!stillCurrent()) {
+        return handler.next(err);
+      }
       logAuth.error('○○○○○○○ Token refresh failed: $refreshError ○○○○○○○');
       Core.get<AuthenticationCubit>().logoutHard();
     } finally {

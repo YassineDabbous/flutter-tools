@@ -1,6 +1,8 @@
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 
+import 'request_scope.dart';
+
 class AuthInterceptor extends Interceptor {
   final Config _config;
   final AuthLocalManager _authManager;
@@ -13,6 +15,9 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (!requestScopeIsCurrent(options)) {
+      return handler.reject(requestScopeChanged(options));
+    }
     options.headers["Accept"] = "application/json";
     options.headers['Tenant-Id'] = _config.appID.toString();
 

@@ -48,6 +48,14 @@ class LaravelErrorMapper {
       if (response.statusCode == 404) {
         return NotFoundFailure(msg, code, publicMessage);
       }
+      if (response.statusCode == 429) {
+        return RateLimitFailure(
+          msg ?? 'Too many requests.',
+          code,
+          publicMessage,
+          response.headers.value('retry-after'),
+        );
+      }
       if (response.statusCode == 422) {
         return ValidationFailure(
           errors: basicResponse?.validation ?? {},

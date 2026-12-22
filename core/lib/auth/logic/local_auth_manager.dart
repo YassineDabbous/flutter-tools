@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:meta/meta.dart';
 
 import 'package:core/core.dart';
@@ -157,10 +158,15 @@ abstract class AuthLocalManager {
     realToken = token;
   }
 
-  Future<void> updateToken(String newToken) => _serialize(() async {
-    final current = currentUser;
-    if (current == null || newToken.trim().isEmpty) return;
-    await _secure.saveToken(_kKeyCurrentUser, newToken);
-    current.token = newToken;
-  });
+  Future<void> updateToken(String newToken, {bool Function()? isCurrent}) =>
+      _serialize(() async {
+        final current = currentUser;
+        if (current == null ||
+            newToken.trim().isEmpty ||
+            isCurrent?.call() == false) {
+          return;
+        }
+        await _secure.saveToken(_kKeyCurrentUser, newToken);
+        current.token = newToken;
+      });
 }

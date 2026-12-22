@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import 'request_scope.dart';
+
 /// Merges a lazily-computed set of extra headers into every outgoing request.
 ///
 /// Used by persona-scoped apps to inject headers that must accompany every
@@ -12,10 +14,10 @@ class ExtraHeadersInterceptor extends Interceptor {
   ExtraHeadersInterceptor(this.extraHeaders);
 
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (!requestScopeIsCurrent(options)) {
+      return handler.reject(requestScopeChanged(options));
+    }
     final headers = extraHeaders();
     for (final entry in headers.entries) {
       options.headers[entry.key] = entry.value;

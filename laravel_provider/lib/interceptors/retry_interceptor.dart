@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:math';
+
 import 'package:dio/dio.dart';
+
+import 'request_scope.dart';
 
 class RetryInterceptor extends Interceptor {
   final int maxRetries;
@@ -37,6 +40,10 @@ class RetryInterceptor extends Interceptor {
   }
 
   bool _shouldRetry(DioException err) {
+    if (err.requestOptions.extra[kNoAutomaticRetryExtra] == true ||
+        !requestScopeIsCurrent(err.requestOptions)) {
+      return false;
+    }
     const idempotentMethods = {'GET', 'HEAD', 'OPTIONS'};
     if (!idempotentMethods.contains(err.requestOptions.method)) {
       return false;

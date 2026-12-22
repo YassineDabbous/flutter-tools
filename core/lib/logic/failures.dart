@@ -87,6 +87,22 @@ class ServerFailure extends AppFailure {
   ]);
 }
 
+class RateLimitFailure extends AppFailure {
+  const RateLimitFailure([
+    super.message = 'Too many requests.',
+    super.code,
+    super.publicMessage,
+    this.retryAfter,
+    this.retryAt,
+  ]);
+
+  final String? retryAfter;
+  final DateTime? retryAt;
+
+  @override
+  List<Object?> get props => [super.props, retryAfter, retryAt];
+}
+
 class ConflictFailure extends AppFailure {
   const ConflictFailure([
     super.message = 'Conflict error.',
