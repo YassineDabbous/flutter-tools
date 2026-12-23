@@ -18,7 +18,7 @@ class OneSignalNotificationImpl extends Notifier {
     }
     logNet.debug('○○○ RemoteNotificationImpl init');
     OneSignal.Debug.setLogLevel(OSLogLevel.verbose);
-    OneSignal.initialize(Core.get<Config>().oneSignalAppID);
+    OneSignal.initialize(String.fromEnvironment('ONESIGNAL_APP_ID'));
     OneSignal.Notifications.requestPermission(true);
   }
 

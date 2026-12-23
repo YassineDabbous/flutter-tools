@@ -30,8 +30,8 @@ class StripePspPlugin implements PspPlugin {
 
   static Future<void> _ensureInitialized() async {
     if (_initialized) return;
-    final key = Core.get<Config>().stripePublishableKey;
-    if (key == null || key.isEmpty) {
+    final key = String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
+    if (key.isEmpty) {
       throw 'stripe_not_configured'.i18n();
     }
     Stripe.publishableKey = key;
