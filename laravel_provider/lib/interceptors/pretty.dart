@@ -1,3 +1,4 @@
+import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
@@ -44,6 +45,18 @@ class PrettyLogInterceptor extends PrettyDioLogger {
       handler.next(err);
       return;
     }
+
+    final response = err.response;
+    if (response != null) {
+      final location = response.headers.value('location');
+      if (location != null) {
+        Object().logNet.info(
+          'HTTP ${response.statusCode} ${err.requestOptions.method} '
+          '${err.requestOptions.uri} Location: $location',
+        );
+      }
+    }
+
     super.onError(err, handler);
   }
 }
