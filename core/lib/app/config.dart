@@ -71,9 +71,9 @@ abstract class Config {
   /// HOST
   ///
 
-  String get _scheme => !kDebugMode ? 'https' : 'http';
+  String get urlScheme => !kDebugMode ? 'https' : 'http';
 
-  String get baseUrl => '$_scheme://$_host/api/v1';
+  String get baseUrl => '$urlScheme://$_host/api/v1';
   
 
   /// Loopback-aware host: the Android emulator reaches the dev machine via
@@ -82,13 +82,13 @@ abstract class Config {
   String get _host {
     const apiHost = String.fromEnvironment('API_HOST');
     if (apiHost.isNotEmpty) return apiHost;
-    if (kDebugMode) return _debugHost;
+    if (kDebugMode) return debugHost;
     return prodHost;
   }
 
   String get prodHost;
 
-  String get _debugHost {
+  String get debugHost {
     if (defaultTargetPlatform==TargetPlatform.android) return '10.0.2.2';
     return '127.0.0.1';
   }
