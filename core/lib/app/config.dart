@@ -71,7 +71,7 @@ abstract class Config {
   String get emergencyPhone => '197';
 
   /// Support/report-issue destination for the safety toolkit.
-  String get supportUrl => 'https://rebelo.app/support';
+  String get supportUrl => 'https://rebelo.shop/support';
 
   /// Public trip-tracking URL template. `{uuid}` is replaced with the order
   /// UUID; when null the toolkit shares the `rebelo://tracking/<uuid>` deep
