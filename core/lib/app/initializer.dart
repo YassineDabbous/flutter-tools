@@ -10,6 +10,9 @@ abstract class I {
   /// Initializes the service, preparing it for operation (e.g., loading configurations).
   Future init();
 
+  /// Override when authentication events drive services independently of UI.
+  bool get handlesAuthEvents => false;
+
   /// Forces the service to re-read its current state or settings and update accordingly.
   void refresh();
 

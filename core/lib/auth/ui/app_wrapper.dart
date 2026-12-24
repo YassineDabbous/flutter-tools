@@ -43,7 +43,8 @@ class _AppWrapperState extends State<AppWrapper> {
   void _activateSession(AuthResponse session) {
     if (identical(_activatedSession, session)) return;
     _activatedSession = session;
-    Core.get<I>().activate(user: session);
+    final initializer = Core.get<I>();
+    if (!initializer.handlesAuthEvents) initializer.activate(user: session);
     _whenNavigatorReady(() => _redirectAfterLogin(session));
   }
 
@@ -79,7 +80,8 @@ class _AppWrapperState extends State<AppWrapper> {
 
     // Stop session-bound services even when a guest screen is already open.
     _activatedSession = null;
-    Core.get<I>().deactivate();
+    final initializer = Core.get<I>();
+    if (!initializer.handlesAuthEvents) initializer.deactivate();
     final cubit = context.read<AuthenticationCubit>();
     _whenNavigatorReady(() => _redirectAfterLogout(cubit, state));
   }
